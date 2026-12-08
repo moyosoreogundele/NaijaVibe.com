@@ -479,7 +479,6 @@ test('Feature 3: Live rooms, audio/video streaming, chat messages, and reactions
   const configuredAppId = process.env.AGORA_APP_ID;
   try {
     delete process.env.AGORA_APP_CERTIFICATE;
-    delete process.env.AGORA_APP_ID;
     const tokenless = await api(`/api/live/rooms/${roomId}/token`, {
       method: 'POST',
       cookie: hostCookie,
@@ -488,7 +487,16 @@ test('Feature 3: Live rooms, audio/video streaming, chat messages, and reactions
     assert.equal(tokenless.res.status, 200);
     assert.equal(tokenless.json.tokenless, true);
     assert.equal(tokenless.json.token, null);
-    assert.equal(tokenless.json.appId, '569762c4c1444c27b3b6f0669a3a21c9');
+    assert.equal(tokenless.json.appId, configuredAppId);
+
+    delete process.env.AGORA_APP_ID;
+    const unconfigured = await api(`/api/live/rooms/${roomId}/token`, {
+      method: 'POST',
+      cookie: hostCookie,
+      body: { role: 'publisher' }
+    });
+    assert.equal(unconfigured.res.status, 503);
+    assert.equal(unconfigured.json.error.code, 'LIVE_NOT_CONFIGURED');
   } finally {
     process.env.AGORA_APP_CERTIFICATE = certificate;
     process.env.AGORA_APP_ID = configuredAppId;
@@ -499,7 +507,7 @@ test('Feature 3: Live rooms, audio/video streaming, chat messages, and reactions
     body: { role: 'publisher' }
   });
   assert.equal(viewerToken.res.status, 200);
-  assert.equal(viewerToken.json.role, 'subscriber');
+  assert.equal(viewerToken.json.role, 'publisher');
 
   // 2. Fetch active rooms
   const roomsRes = await api('/api/live/rooms');

@@ -19,8 +19,6 @@ const RAILWAY_VOLUME_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH;
 const DB_PATH = process.env.AUTH_DB_PATH || path.join(RAILWAY_VOLUME_DIR || PRIVATE_DIR, 'auth.sqlite');
 const UPLOAD_DIR = path.join(path.dirname(DB_PATH), 'uploads');
 const SESSION_COOKIE = 'nv_session';
-const DEFAULT_AGORA_APP_ID = '09f017ac30c74f03bda65c719cdfa253';
-const DEFAULT_AGORA_APP_CERTIFICATE = 'b7c0e5465e5f46ea9b52593fe1982b75';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RESET_TTL_MS = 30 * 60 * 1000;
 const NEWS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -474,9 +472,10 @@ function fail(res, status, code, message, details = {}) {
 app.get('/api/health', (_req, res) => {
   try {
     db.prepare('SELECT 1').get();
-    const appCertificate = process.env.AGORA_APP_CERTIFICATE || DEFAULT_AGORA_APP_CERTIFICATE;
-    const appId = process.env.AGORA_APP_ID || DEFAULT_AGORA_APP_ID;
-    const liveConfigured = /^[a-f0-9]{32}$/i.test(appId);
+    const appCertificate = process.env.AGORA_APP_CERTIFICATE || '';
+    const appId = process.env.AGORA_APP_ID || '';
+    const liveConfigured = /^[a-f0-9]{32}$/i.test(appId) &&
+      (!appCertificate || /^(?:[a-f0-9]{32}|[a-f0-9]{64})$/i.test(appCertificate));
     res.json({
       status: 'ok',
       release: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
@@ -2706,8 +2705,8 @@ app.get('/api/live/rooms/:id', (req, res) => {
 });
 
 app.post('/api/live/rooms/:id/token', liveTokenLimiter, (req, res) => {
-  const appCertificate = process.env.AGORA_APP_CERTIFICATE || DEFAULT_AGORA_APP_CERTIFICATE;
-  const appId = process.env.AGORA_APP_ID || DEFAULT_AGORA_APP_ID;
+  const appCertificate = process.env.AGORA_APP_CERTIFICATE || '';
+  const appId = process.env.AGORA_APP_ID || '';
   if (!/^[a-f0-9]{32}$/i.test(appId) ||
       (appCertificate && !/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/i.test(appCertificate))) {
     return fail(res, 503, 'LIVE_NOT_CONFIGURED', 'Live streaming credentials are invalid. Please contact support.');

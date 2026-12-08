@@ -528,6 +528,8 @@ NV.pages.live = async function () {
       let errorMsg = error.message || 'Could not join the live stream.';
       if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         errorMsg = 'Live streaming requires HTTPS on mobile phones. Please access this app over HTTPS.';
+      } else if (error.message && error.message.includes('CAN_NOT_GET_GATEWAY_SERVER')) {
+        errorMsg = 'Agora could not find an active gateway. Confirm your Agora project is active and the App ID and certificate in Railway belong to that same project, then redeploy.';
       } else if (error.message && (error.message.includes('101') || error.message.includes('CAN_NOT_JOIN_CHANNEL') || error.message.includes('DYNAMIC_KEY'))) {
         errorMsg = 'Agora Live connection failed. Please ensure AGORA_APP_ID and AGORA_APP_CERTIFICATE are set in your Railway environment variables.';
       }
